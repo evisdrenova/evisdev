@@ -1,0 +1,101 @@
+---
+title: "Agentic Development Environments"
+date: "2026-12-03"
+publish: true
+---
+
+Towards the end of the year, I usually spend some time reflecting on the industry and write a broad wrap-up with high-level takeaways, but this year I want to do something different. Instead of one high-level post, I’m going to write a series of deep dives, each looking closely at a specific technology or trend.
+
+For the first post in the series, I want to look at ADEs - Agentic Development Environments, (tools like Conductor, Herdr and others built around coding agents).
+
+Just a heads up, I'm not going to be reviewing different ADEs (there's a lot of these comparisons out there) but rather reviewing the product category as a whole.
+
+## ADEs vs. Harnesses
+
+To start, I think it might be useful to talk about the difference between ADEs and harnesses for two reasons. First, it will set up a useful point that I make later in the blog and second, there is still some confusion about the difference.
+
+The way that I think about it is:
+
+- A harness owns the agentic loop. It talks directly to the model and manages everything inside the execution runtime: context windows, compaction, tool calls, sub-agents, routing, retries and state. Codex, and Claude Code are harnesses and in some cases, ADEs as well.
+- An ADE is the workspace layer that can wrap one or more harnesses. It handles the UX around running agents: model picking, tabs, threads, git worktrees, diffs, and integrations. Conductor, T3, Herdr, Rex, Capy and many others are in this category.
+
+Another way to tell them apart is how you pay for the model. If a product lets you bring an existing third-party subscription via a CLI (like your Claude Max or ChatGPT Pro plan), it's almost certainly an ADE. Real third-party harnesses generally can’t let you bring an outside subscription; instead, they charge you in credits or ask for API keys, because they have to make the raw model calls themselves in order to control the loop.
+
+## The Commoditization of the ADE
+
+The current generation of ADEs pretty much do the same thing:
+
+- A chat interface with multiple tabs for parallel conversations
+- Thread lifecycle and git worktree management
+- Tool, MCP, and integration management
+- Workspaces, context search, branching sessions from old context, and other nice UX touches
+
+Fundamentally, these are useful utilities for running coding agents but they're more of window managers, than they are operating systems. Since they're not plugged into the agentic loop, they can't meaningfully impact the intelligence, scalability, and operability of the model. Instead they focus on improving the user experience. Which is important but it also makes ADEs easily commoditized which is what's happened.
+
+With that being said, the shallowness of ADEs does have its advantages. First, nearly all are model agnostic and can quickly support new models without having to build around a new agentic loop and keep up with changing model hooks, SDKs, integrations and more. Second, ADEs immediately inherit all of the R&D improvements that the labs create by training their models alongside their harnesses to deliver performance, all without having to spend any money or time on evals, data, training and more. Lastly, staying shallow makes it dead simple for users to adopt your product since they can bring their existing subscriptions.
+
+## The Subscription Trap
+
+That last point above, making adoption frictionless, can also a trap. There's a very real economic and, as a result, architectural reason why Conductor and others haven't evolved past being an ADE: subscription economics.
+
+Most developers have flat-rate subscriptions that their companies have negotiated with the labs that they must use. In fact, many of my friends who work in big tech don't even have access to API keys even if they wanted them. And if they did, I think they'd prefer using the flat-rate subscription instead of paying unpredictable per-token API bills. Additionally, the flat-rate subscriptions generally provide more usage than what the developers pay for. There was some data published a little ago that said users tracking their Claude Code usage routinely burn $500 - $2,000+ a month in equivalent API tokens while paying $100–$200/month on a flat-rate plan.
+
+That's a pretty good deal that third party harnesses can't easily beat. We saw this play out with Cursor when they had to overhaul their pricing several times because they had negative margin on their token spend with Anthropic. And when OpenCode tried to let users plug in their flat-rate subscriptions while still owning the agentic loop, Anthropic blocked it and sent some fun legal notices. ([https://github.com/anomalyco/opencode/pull/18186?utm_source=chatgpt.com](https://github.com/anomalyco/opencode/pull/18186?utm_source=chatgpt.com))
+
+That leaves ADEs with an ugly architectural tradeoff. The moment an ADE wraps a CLI to keep those flat-rate subscriptions, it gives up access to the context window. And for an ADE, losing the context window means losing leverage over their future. If they can't access the context window, they can't build systems to manage context rot, alignment, orchestrate swarms of agents and more. They're fundamentally limited to a single player game.
+
+This tension, easy distribution via CLI wrappers versus real defensibility via owning the harness, seems to be the defining strategic dilemma for every ADE startup right now.
+
+## The Labs Will Build Great Harnesses (Just Not for Each Other)
+
+The obvious counterargument is someone yelling about the "Bitter Lesson" and _Won't Anthropic and OpenAI just solve all of this inside Claude Code and Codex?_
+
+Honestly, for a single model, they probably will. The labs are already investing heavily in their own harnesses: building compaction, memory, sub-agents, and tight model-harness co-design.
+
+The problem isn't that the labs won't build great harnesses, they will. But only for themselves.
+
+Meanwhile, it should be clear by now that developers have very little loyalty to any single lab, only to performance. Switching costs between models are vanishingly low and engineers jump fast whenever a new frontier model takes the lead.
+
+That exposes another tension: model companies want to own more of the agentic loop to create lock-in, while developers want the freedom to move between models, or at the very least, mix and match them across tasks without having to rebuild their skills, agent configs, memory, and workflows from scratch every three months.
+
+## What about building a deep harness across models?
+
+I think this is the natural evolution for a venture-backed ADE but it's not trivial. Every raw model API behaves differently under the hood and has it's own prompt caching semantics, tool-calling quirks, reasoning token formats, context degradation curves, and steer-ability. Trying to build a unified harness across all of them will likely yield mediocre results.
+
+To truly deliver on performance, and justify to developers why they should get rid of their flat-rate subscriptions, I think you have to treat each model individually and build separate sub-harnesses for each one. That includes evals, pipelines, data for SFT for any mini-models like routing etc and more. So, like I said, not trivial.
+
+It's a lot easier to just abstract over a black-box CLI but the real moat, if there is one to be had, is in the harness.
+
+## Owning the Loop
+
+In the olden days (2023), before Codex existed and Claude Code had built out a sophisticated harness, the two emerging harnesses were Cursor and Windsurf.
+
+Then OpenAI tried to acquire Cursor and Windsurf and failed at both, so they built Codex. Google, not to be left out, acquired Windsurf and eventually released Antigravity. Cursor ended up getting acquired by SpaceXAI and just today turned into Grok Build. Most recently Conductor got acquired by Meta which almost certainly signals that Meta is going to release a harness for Muse.
+
+Looking at the pattern, it sure does seem like there is only one exit path for an ADE: get acquired by a frontier lab that doesn't want to build a client or harness from scratch.
+
+(Side note: I will say that Cursor was the only one that started as an ADE that could have maybe become a public company but its economics were pretty upside down so it wasn't going to happen anytime soon.)
+
+The obvious problem is that there are only a handful of frontier labs and 500+ ADEs, and most of the frontier labs already have a harness.
+
+If you aren’t getting acquired by a lab, you eventually have to build a real business. And it’s nearly impossible to build a durable business charging subscription fees for a local window manager wrapped around someone else’s CLI, especially when open-source clones are free and developers are already paying $100–$200/month directly to the labs.
+
+Right now, almost every remaining ADE is trying to escape that box by pivoting to cloud agents and selling hosted sandboxes, async background runs and more. On paper, the monetization logic makes sense: you can't charge much for a local worktree UI, so selling cloud compute, managed environments and enterprise seats gives you a SaaS wedge.
+
+But cloud agents are still nascent, sandboxes are still primarily used for RL and the labs are already offering their own cloud environments.
+
+Which brings us to the real, and in my opinion, only path forward: for ADEs to build a sustainable business, they have to adopt cloud agents (out of necessity) and evolve into a harness. This is closer to Cognition and Factory than it is to Herdr and Conductor.
+
+Owning the cross-model harness is what actually makes autonomous and swarm workflows reliable enough for teams to trust. Once you control the context loop instead of wrapping a CLI, you can build specialized mini-models around the frontier models to solve the exact problems that break agents today i.e. context rot/curation, alignment, swarm coordination and more.
+
+And, to be honest, this is the only way that the unit economics even work. Competing head-to-head against a subsidized $200 personal plan for an individual developer is a losing battle. And reselling raw frontier tokens at negative margin isn't a real, sustainable business (as Elon recently pointed out) ([https://x.com/elonmusk/status/2126413161607692773](https://x.com/elonmusk/status/2126413161607692773)). Moving up to cloud orchestration and team workflows shifts you into the enterprise engineering budgets where companies will pay platform fees plus pass-through API costs.
+
+At the same time, owning the harness lets you repair your gross margins by routing the bulk of the agentic loop: search, context curation, routing, verification, to cheap, specialized small models instead of burning expensive frontier tokens on every turn. We've already seen this with Ramp Router ([https://router.com/](https://router.com/))and, Cognition hybrid fusion ([https://cognition.com/blog/devin-fusion](https://cognition.com/blog/devin-fusion)). This also includes using open source models that you can run on your owned (or leased) hardware which is what Perplexity has done.
+
+Don't get me wrong, the unit economics are still brutally hard and the engineering is very difficult but at least there's a possibility of a real business there.
+
+## Where This Leaves Us
+
+The first generation of ADEs solved ergonomics: making it nice and easy to kick off five agents in parallel without drowning in terminal tabs (Herdr fans will disagree, FWIW, I use Rex). That was useful which is why the best of that wave ended up as lab acquisitions rather than standalone platforms.
+
+The winners of the next wave won’t be the teams with the cleanest worktree UI or another thin wrapper, they’ll be the ones that can raise and spend the engineering time and money to build dedicated harnesses that make agent swarms easy and efficient to use, manage context windows and improve alignment. They'll pair team-scale cloud orchestration with a true cross-model harness and give engineering orgs agents they can actually trust and the freedom to swap in whichever frontier model happens to be best next quarter without starting over.
